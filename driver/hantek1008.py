@@ -45,6 +45,7 @@ class Hantek1008Raw:
     # channel_id/channel_index are zero based
     # channel names are one based
 
+    fast = False
     __MAX_PACKAGE_SIZE: int = 64
     __VSCALE_FACTORS: List[float] = [0.02, 0.125, 1.0]
     __roll_mode_sampling_rate_to_id_dic: Dict[float, int] = \
@@ -136,21 +137,15 @@ class Hantek1008Raw:
     def __write_and_receive(self, message: bytes, response_length: int,
                             sec_till_response_request: float = 0.002, sec_till_start: float = 0.002) -> bytes:
         """write to and read from the device"""
-        start_time = time.time()
-
-        assert isinstance(message, bytes)
-        log.debug(f">[{len(message):2}] {bytes.hex(message)}")
-
-        sleep(sec_till_start)
-
-        self.__out.write(message)
-
-        sleep(sec_till_response_request)
-
+        # Optimized burst reads still wait for each synchronous USB reply.
+        if sec_till_start and not self.fast:
+            sleep(sec_till_start)
+        if self.__out.write(message) != len(message):
+            raise IOError("Short USB write")
+        if sec_till_response_request and not (self.fast and message[0] == 0xa4):
+            sleep(sec_till_response_request)
         response = bytes(self.__in.read(response_length))
-
-        log.debug(f"<[{len(response):2}] {bytes.hex(response)}")
-        log.debug(f"delta: {time.time()-start_time:02.4f} sec")
+        log.debug("USB %s -> %s", message, response)
         assert len(response) == response_length
 
         return response
@@ -185,19 +180,19 @@ class Hantek1008Raw:
         sample_length = int.from_bytes(response, byteorder="big", signed=False)
         sample_packages_count = int(math.ceil(sample_length / self.__MAX_PACKAGE_SIZE))
         # print("sample_length: {} -> {} packages".format(sample_length, sample_packages_count))
-        samples = b''
+        samples = bytearray()
         for _ in range(sample_packages_count):
             response = self.__send_cmd(0xa6, parameter=[parameter], response_length=64, echo_expected=False)
             samples += response
-        return samples[0:sample_length]
+        return bytes(samples[:sample_length])
 
     def __send_a55a_command(self, attempts: int=20) -> None:
-        for _ in range(attempts):
+        for _ in range(180 if self.fast else attempts):
             response = self.__send_cmd(0xa5, parameter=[0x5a], response_length=1)
             assert response[0] in [0, 1, 2, 3]
             if response[0] in [2, 3]:
                 return
-            sleep(0.02)
+            sleep(0.001 if self.fast else 0.02)
             self.__send_ping()
         raise RuntimeError(f"a55a command failed, all {attempts} attempts were answered with 0 or 1.")
 
@@ -406,7 +401,10 @@ class Hantek1008Raw:
             self.__vertical_scale_factors = gains
         self.__send_set_time_div(ns)
 
-    def request_samples_burst_mode(self) -> Dict[int, List[int]]:
+    def keep_alive(self):
+        self.__send_ping()
+
+    def read_burst_bytes(self) -> bytes:
         """get the data"""
 
         self.__send_ping()
@@ -432,6 +430,10 @@ class Hantek1008Raw:
         self.__send_cmd(0xe6, parameter=[0x01], echo_expected=False, response_length=10)
         # response ~ e806e406e506e406e406
 
+        return sample_response
+
+    def request_samples_burst_mode(self) -> Dict[int, List[int]]:
+        sample_response = self.read_burst_bytes()
         sample_shorts = Hantek1008Raw.__from_bytes_to_shorts(sample_response)
 
         per_channel_data = Hantek1008Raw.__to_per_channel_lists(sample_shorts, self.__active_channels)

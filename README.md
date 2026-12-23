@@ -32,3 +32,13 @@ Adapted [mfg92/hantek1008py](https://github.com/mfg92/hantek1008py/tree/302e45ad
 Select a channel, match the probe setting and click **Autoset**. It takes fresh measurements even while paused and returns to the previous run state. It chooses the input range, units per division and position for that input. A stable repeating signal selects a rising trigger and an estimated timebase for about three cycles, verified with a second capture. Otherwise the existing timebase stays in place with free triggering. Timebase and trigger are shared across channels. Frequency uses the full burst.
 
 Autoset keeps the probe selection, inversion and software zero. Recheck zero after hardware range changes because offsets can vary. Autoset runs once. Repeat it if the signal changes or clips.
+
+## Capture speed
+
+Live mode displays the delivered burst rate, averaged over roughly half a second. This differs from the ADC sample rate. It depends on timebase, USB controller, Mac and browser load. Keep just one scope tab active for best performance. Refresh an already-open tab after upgrading the server.
+
+The USB worker overlaps one upcoming burst with display work. Pause freezes the selected frame and allows an outstanding USB operation to finish. The server keeps the scope awake for about 10 seconds to make short pauses fast. Single and Autoset request fresh captures. Hidden traces are still present in history and exports.
+
+Optimized timing retains command replies, acquisition-ready polling, packet length checks and ADC range validation. On a failed fast transfer the server retries with conservative timing for the rest of the session. To start in this mode manually, stop the server and run `.venv/bin/python scope.py --safe-usb`. Restart normally to re-enable fast timing.
+
+Run `.venv/bin/python -m unittest` for the offline checks. The browser requests little-endian binary packets with ten 64-bit floating-point header fields (burst completion time, eight channel offsets and fast-mode flag), followed by 500 interleaved rows of eight unsigned 16-bit ADC values. Existing JSON clients can continue to POST the timebase and gains without the binary flag.

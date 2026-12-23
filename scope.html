@@ -772,6 +772,7 @@
   }
   function invalidate() {
     version++;
+    if (running) queueMicrotask(tick);
     frame = null;
     $("read").textContent = "Waiting for a fresh capture…";
     frames = [];
@@ -864,6 +865,9 @@
       ? "—"
       : fmt((1e6 * (edges.length - 1)) / ((edges.at(-1) - edges[0]) * dt));
   }
+  const grid = document.createElement("canvas");
+  let gridKey = "";
+  let lastStats = "";
   function draw() {
     const canvas = $("plot"),
       r = devicePixelRatio,
@@ -871,12 +875,13 @@
       H = canvas.clientHeight,
       w = W - 144,
       h = H - 54;
-    canvas.width = W * r;
-    canvas.height = H * r;
+    if (canvas.width !== Math.floor(W * r)) canvas.width = W * r;
+    if (canvas.height !== Math.floor(H * r)) canvas.height = H * r;
     const g = canvas.getContext("2d");
-    g.scale(r, r);
-    g.fillStyle = "#070707";
-    g.fillRect(0, 0, W, H);
+    g.setTransform(r, 0, 0, r, 0, 0);
+    g.lineWidth = 1;
+    g.setLineDash([]);
+
     g.translate(72, 20);
     g.font = "13px Arial";
     const line = (x, y, X, Y, color) => {
@@ -906,32 +911,56 @@
           return `<button data-index="${i}" style="color:${colors[i]}">CH ${i + 1} · ${amp(c) ? "CC-65 " + (c.p === "a" ? 100 : 10) + " mV/A" : c.p + "× voltage"} · ${fmt(c.d)} ${unit(c)}/div ${axes.includes(i) ? (axes[0] === i ? "(left)" : "(right)") : ""}</button>`;
         })
         .join("") || "Select a channel checkbox to show a trace.";
-    if (
-      $("legend").innerHTML !== legend &&
-      $("legend").dataset.last !== legend
-    ) {
+    if ($("legend").dataset.last !== legend) {
       $("legend").innerHTML = legend;
       $("legend").dataset.last = legend;
     }
     $("unit").textContent = unit(channels[src]);
-    $("stats").innerHTML = "";
+    let stats = "";
     $("warn").textContent = "";
     $("meta").textContent = "";
     $("zero").disabled = !frame || frame.clip[active];
     $("save").disabled = $("png").disabled = $("fit").disabled = !frame;
-    g.setLineDash([2, 3]);
-    for (let j = 0; j <= 8; j++)
-      line(0, (j * h) / 8, w, (j * h) / 8, j === 4 ? "#727272" : "#494949");
-    for (let j = 0; j <= 10; j++) {
-      line((j * w) / 10, 0, (j * w) / 10, h, j === 5 ? "#727272" : "#494949");
-      g.fillStyle = "#d2d2d2";
-      g.textAlign = "center";
-      if (w < 600 && j % 2) continue;
-      g.fillText(fmt(((j - 5) * us) / 1000) + " ms", (j * w) / 10, h + 18);
+    const key = [W, H, r, us].join("/");
+    if (gridKey !== key) {
+      gridKey = key;
+      grid.width = canvas.width;
+      grid.height = canvas.height;
+      const g = grid.getContext("2d");
+      g.fillStyle = "#070707";
+      g.fillRect(0, 0, grid.width, grid.height);
+      g.scale(r, r);
+      g.translate(72, 20);
+      g.font = "13px Arial";
+      const line = (x, y, X, Y, color) => {
+        g.strokeStyle = color;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(X, Y);
+        g.stroke();
+      };
+      g.setLineDash([2, 3]);
+      for (let j = 0; j <= 8; j++)
+        line(0, (j * h) / 8, w, (j * h) / 8, j === 4 ? "#727272" : "#494949");
+      for (let j = 0; j <= 10; j++) {
+        line((j * w) / 10, 0, (j * w) / 10, h, j === 5 ? "#727272" : "#494949");
+        g.fillStyle = "#d2d2d2";
+        g.textAlign = "center";
+        if (w < 600 && j % 2) continue;
+        g.fillText(fmt(((j - 5) * us) / 1000) + " ms", (j * w) / 10, h + 18);
+      }
+      g.setLineDash([]);
     }
-    g.setLineDash([]);
-    if (!frame) return;
-    let data = channels.map((c, i) => frame.v[i].map((v) => value(c, v))),
+    g.drawImage(grid, -72, -20, W, H);
+    if (!frame) {
+      $("stats").replaceChildren();
+      return;
+    }
+    let data = channels.map((c, i) =>
+        c.on || i === active || i === src
+          ? frame.v[i].map((v) => value(c, v))
+          : null,
+      ),
       warnings = [];
     start = 125;
     if ($("trigger").value !== "Free") {
@@ -969,8 +998,7 @@
       if (Math.max(Math.abs(lo / c.d + c.y), Math.abs(hi / c.d + c.y)) > 4)
         warnings.push(name + " outside view · use Fit");
       const hz = frequency(data[i], dt, c);
-      $("stats").innerHTML +=
-        `<tr><td style="--c:${color}">CH ${i + 1} · ${amp(c) ? "Current" : "Voltage"}</td><td>${fmt(c.d)} ${unit(c)}/div</td>${[lo, hi, avg(a), Math.sqrt(avg(a.map((v) => v * v))), hi - lo].map((n) => "<td>" + fmt(n) + " " + unit(c) + "</td>").join("")}<td>${hz === "—" ? hz : hz + " Hz"}</td></tr>`;
+      stats += `<tr><td style="--c:${color}">CH ${i + 1} · ${amp(c) ? "Current" : "Voltage"}</td><td>${fmt(c.d)} ${unit(c)}/div</td>${[lo, hi, avg(a), Math.sqrt(avg(a.map((v) => v * v))), hi - lo].map((n) => "<td>" + fmt(n) + " " + unit(c) + "</td>").join("")}<td>${hz === "—" ? hz : hz + " Hz"}</td></tr>`;
       if (axes.includes(i)) {
         const left = axes[0] === i;
         g.fillStyle = color;
@@ -1013,6 +1041,10 @@
       g.stroke();
       g.restore();
     });
+    if (stats !== lastStats || !$("stats").childElementCount) {
+      $("stats").innerHTML = stats;
+      lastStats = stats;
+    }
     g.textAlign = "left";
     cursors.forEach((k, index) => {
       const x = (k * w) / 250;
@@ -1079,6 +1111,7 @@
     draw();
   };
   function mode(run, one = false) {
+    rateStart = 0;
     running = run;
     once = one;
     version++;
@@ -1104,13 +1137,31 @@
   $("historySlider").oninput = (e) => seek(+e.target.value);
   $("prev").onclick = () => seek(+$("historySlider").value - 1);
   $("next").onclick = () => seek(+$("historySlider").value + 1);
-  async function capture(us, gains) {
+  const session = crypto.randomUUID();
+  async function capture(us, gains, stream = null) {
     const response = await fetch("/capture", {
       method: "POST",
-      body: JSON.stringify({ us, gains }),
+      body: JSON.stringify({ us, gains, binary: true, stream }),
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw Error("USB service unavailable");
+    if (response.headers.get("Content-Type") === "application/octet-stream") {
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength !== 8080) throw Error("Incomplete USB frame");
+      const header = new Float64Array(buffer, 0, 10),
+        raw = new Uint16Array(buffer, 80);
+      const clip = Array(8).fill(false);
+      const v = gains.map((gain, i) => {
+        const volts = new Float64Array(500);
+        for (let k = 0; k < 500; k++) {
+          const n = raw[k * 8 + i];
+          if (n <= 5 || n >= 4090) clip[i] = true;
+          volts[k] = Math.round((n - header[i + 1]) * gain * 1e6) / 1e8;
+        }
+        return volts;
+      });
+      return { v, clip, us, gains, timestamp: header[0], safe: !header[9] };
+    }
     const f = await response.json();
     if (f.error) throw Error(f.error);
     return f;
@@ -1228,8 +1279,11 @@
       for (const b of document.querySelectorAll("header button"))
         b.disabled = false;
       draw();
+      tick();
     }
   };
+  let rateStart = 0,
+    rateCount = 0;
   async function tick() {
     if (setting || busy || (!running && !once)) return;
     busy = true;
@@ -1238,16 +1292,28 @@
       const f = await capture(
         +$("time").value,
         channels.map((c) => c.g),
+        running ? session + "-" + token : null,
       );
       if (token !== version) return;
       frames.push(f);
       if (frames.length > 100) frames.shift();
       show(frames.length - 1);
       once = false;
-      $("status").textContent = running
-        ? "● Live · " +
-          (last ? fmt(f.timestamp - last) + " s since prior burst" : "USB")
-        : "Single · paused";
+      if (!running) $("status").textContent = "Single · paused";
+      else if (!rateStart || !last || f.timestamp - last > 1) {
+        rateStart = f.timestamp;
+        rateCount = 0;
+        $("status").textContent = "Live · USB";
+      } else if (f.timestamp - rateStart >= 0.5) {
+        rateCount++;
+        $("status").textContent =
+          "Live · " +
+          (rateCount / (f.timestamp - rateStart)).toFixed(1) +
+          " captures/s" +
+          (f.safe ? " · safe USB" : "");
+        rateStart = f.timestamp;
+        rateCount = 0;
+      } else rateCount++;
       last = f.timestamp;
     } catch (e) {
       if (token === version) {
@@ -1258,6 +1324,7 @@
       }
     } finally {
       busy = false;
+      if (!setting && (running || once)) tick();
     }
   }
   function download(url, ext) {
@@ -1337,5 +1404,4 @@
   panel();
   draw();
   tick();
-  setInterval(tick, 80);
 </script>
