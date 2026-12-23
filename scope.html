@@ -327,7 +327,15 @@
     overflow: auto;
     background: #fff;
   }
+  th:first-child {
+    width: 16%;
+  }
+  th:nth-child(2) {
+    width: 15%;
+  }
   table {
+    table-layout: fixed;
+    min-width: 1080px;
     width: 100%;
     border-collapse: collapse;
     white-space: nowrap;
@@ -868,7 +876,15 @@
   const grid = document.createElement("canvas");
   let gridKey = "";
   let lastStats = "";
-  function draw() {
+  let nextMeasurement = 0;
+  const pendingWarnings = new Set();
+  function draw(liveBurst = false) {
+    const now = performance.now();
+    const measure =
+      liveBurst !== true ||
+      now >= nextMeasurement ||
+      !frame ||
+      !$("stats").childElementCount;
     const canvas = $("plot"),
       r = devicePixelRatio,
       W = canvas.clientWidth,
@@ -917,7 +933,8 @@
     }
     $("unit").textContent = unit(channels[src]);
     let stats = "";
-    $("warn").textContent = "";
+    if (liveBurst !== true || !frame) pendingWarnings.clear();
+    if (!frame) $("warn").textContent = "";
     $("meta").textContent = "";
     $("zero").disabled = !frame || frame.clip[active];
     $("save").disabled = $("png").disabled = $("fit").disabled = !frame;
@@ -997,8 +1014,10 @@
         warnings.push(name + " check probe range");
       if (Math.max(Math.abs(lo / c.d + c.y), Math.abs(hi / c.d + c.y)) > 4)
         warnings.push(name + " outside view · use Fit");
-      const hz = frequency(data[i], dt, c);
-      stats += `<tr><td style="--c:${color}">CH ${i + 1} · ${amp(c) ? "Current" : "Voltage"}</td><td>${fmt(c.d)} ${unit(c)}/div</td>${[lo, hi, avg(a), Math.sqrt(avg(a.map((v) => v * v))), hi - lo].map((n) => "<td>" + fmt(n) + " " + unit(c) + "</td>").join("")}<td>${hz === "—" ? hz : hz + " Hz"}</td></tr>`;
+      if (measure) {
+        const hz = frequency(data[i], dt, c);
+        stats += `<tr><td style="--c:${color}">CH ${i + 1} · ${amp(c) ? "Current" : "Voltage"}</td><td>${fmt(c.d)} ${unit(c)}/div</td>${[lo, hi, avg(a), Math.sqrt(avg(a.map((v) => v * v))), hi - lo].map((n) => "<td>" + fmt(n) + " " + unit(c) + "</td>").join("")}<td>${hz === "—" ? hz : hz + " Hz"}</td></tr>`;
+      }
       if (axes.includes(i)) {
         const left = axes[0] === i;
         g.fillStyle = color;
@@ -1041,7 +1060,8 @@
       g.stroke();
       g.restore();
     });
-    if (stats !== lastStats || !$("stats").childElementCount) {
+    if (measure) nextMeasurement = now + 500;
+    if (measure && (stats !== lastStats || !$("stats").childElementCount)) {
       $("stats").innerHTML = stats;
       lastStats = stats;
     }
@@ -1075,7 +1095,13 @@
         unit(channels[active]);
     }
     $("read").textContent = msg;
-    $("warn").textContent = warnings.join(" · ");
+    // Retain even single-burst clipping until the next measurement refresh.
+    for (const warning of warnings) pendingWarnings.add(warning);
+    if (measure) {
+      const message = [...pendingWarnings].join(" · ");
+      if ($("warn").textContent !== message) $("warn").textContent = message;
+      pendingWarnings.clear();
+    }
   }
   $("legend").onclick = (e) => {
     if (e.target.dataset.index !== undefined) {
@@ -1117,18 +1143,19 @@
     version++;
     $("run").textContent = run ? "Pause" : "Run";
     $("status").textContent = run || one ? "Acquiring…" : "Paused";
+    if (!run && !one) draw();
     tick();
   }
   $("run").onclick = () => mode(!running);
   $("single").onclick = () => mode(false, true);
-  function show(i) {
+  function show(i, liveBurst = false) {
     if (!frames.length) return;
     let s = $("historySlider");
     s.max = frames.length - 1;
     s.value = i;
     frame = frames[+s.value];
     $("count").textContent = "Burst " + (+s.value + 1) + " / " + frames.length;
-    draw();
+    draw(liveBurst);
   }
   function seek(i) {
     mode(false);
@@ -1297,7 +1324,7 @@
       if (token !== version) return;
       frames.push(f);
       if (frames.length > 100) frames.shift();
-      show(frames.length - 1);
+      show(frames.length - 1, running);
       once = false;
       if (!running) $("status").textContent = "Single · paused";
       else if (!rateStart || !last || f.timestamp - last > 1) {
