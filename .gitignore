@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.DS_Store
+
+review/*.png
+!review/round3.png

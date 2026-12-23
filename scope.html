@@ -1,0 +1,1341 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+/><title>Hantek • 1008C</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #ededeb;
+    color: #191a19;
+    font:
+      14px Arial,
+      Helvetica,
+      sans-serif;
+  }
+  header,
+  .row,
+  .bar,
+  #legend,
+  .ch {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  header,
+  .row,
+  #legend {
+    flex-wrap: wrap;
+  }
+  header,
+  h3,
+  th,
+  .bar,
+  article > .row:first-child {
+    background: linear-gradient(#fff, #dededb);
+    border-bottom: 1px solid #ababaa;
+  }
+  header {
+    padding: 6px 9px;
+    min-height: 48px;
+  }
+  strong {
+    font: bold italic 20px Arial;
+    letter-spacing: -1px;
+  }
+  button,
+  select,
+  input {
+    color: #171717;
+    font: inherit;
+    border: 1px solid #a4a4a1;
+    border-radius: 2px;
+    background: white;
+    padding: 5px;
+    cursor: pointer;
+  }
+  button {
+    background: linear-gradient(white, #e5e5e2);
+    padding: 5px 9px;
+    box-shadow: inset 0 0 0 1px #ffffff70;
+  }
+  button:hover {
+    border-color: #60605f;
+    background: #fff6cb;
+  }
+  button:disabled {
+    opacity: 0.5;
+  }
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid #cc7100;
+  }
+  input {
+    accent-color: #326832;
+  }
+  input[type="number"] {
+    width: 76px;
+  }
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+  }
+  #status {
+    margin-left: 16px;
+    font-weight: bold;
+    color: #174f18;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  #status:before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #28a22a;
+    box-shadow: 0 0 0 1px #286820;
+  }
+  #status[data-state="paused"]:before {
+    background: #ffbc16;
+    box-shadow: 0 0 0 1px #876214;
+  }
+  #status[data-state="paused"] {
+    color: #744800;
+  }
+  #status[data-state="error"],
+  #warn:not(:empty) {
+    background: #ffdfc6;
+    color: #8e1900;
+    padding: 6px;
+  }
+  #status[data-state="error"]:before {
+    background: red;
+  }
+  #auto {
+    margin-left: 10px;
+  }
+  #save {
+    margin-left: auto;
+  }
+  header button {
+    min-height: 32px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  header button:before {
+    font: bold 17px Arial;
+    color: #383838;
+  }
+  #run:before {
+    content: "Ⅱ";
+    color: #b4241b;
+  }
+  #status[data-state="paused"] + #run:before {
+    content: "▶";
+    color: #158222;
+  }
+  #auto:before {
+    content: "↕";
+    color: #a35b00;
+  }
+  #single:before {
+    content: "▶│";
+    font-size: 13px;
+    color: #444;
+  }
+  #save:before {
+    content: "⇩";
+  }
+  #png:before {
+    content: "▧";
+  }
+  main {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  aside {
+    grid-area: 1/1;
+    border-right: 1px solid #93938e;
+    background: #f4f4f2;
+    padding: 0 9px;
+  }
+  section {
+    min-width: 0;
+  }
+  h3 {
+    font: bold 14px Arial;
+    margin: 0;
+    padding: 6px 10px;
+  }
+  aside h3 {
+    margin: 0 -9px 7px;
+  }
+  aside small,
+  p,
+  footer,
+  #meta,
+  #read,
+  #count {
+    font-size: 13px;
+    color: #444;
+  }
+  #channels {
+    margin: 7px -9px 0;
+  }
+  .ch {
+    border-top: 1px solid #c7c7c5;
+    background: #e8e8e6;
+    padding: 0 7px;
+    height: 36px;
+    gap: 4px;
+  }
+  .ch button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-align: left;
+    font-weight: bold;
+  }
+  .ch button:before,
+  td:first-child:before,
+  #title:before {
+    content: "";
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    background: var(--c);
+    border: 1px solid #0006;
+    vertical-align: middle;
+  }
+  td:first-child:before,
+  #title:before {
+    margin-right: 7px;
+  }
+  .ch button span {
+    margin-left: auto;
+    font-weight: normal;
+  }
+  .ch:not(:has(:checked)) button {
+    color: #646462;
+    font-weight: normal;
+  }
+  .ch:not(:has(:checked)) button:before {
+    background: #cececa;
+  }
+  .ch:has(:checked) {
+    background: white;
+  }
+  .ch.selected {
+    box-shadow: inset 5px 0 var(--c);
+    background: #fff5cf;
+  }
+  .ch:hover {
+    background: #fff9e5;
+  }
+  aside select {
+    width: 100%;
+    margin: 4px 0 10px;
+  }
+  aside .row {
+    align-items: end;
+    gap: 6px;
+  }
+  aside .row button {
+    padding: 5px 7px;
+  }
+  aside .row label input {
+    margin-top: 4px;
+  }
+  hr {
+    border: 0;
+    border-top: 1px solid #bcbcb8;
+    margin: 10px 0;
+  }
+  #channels + hr {
+    margin: 0 -9px;
+  }
+  summary,
+  a {
+    color: #275526;
+    cursor: pointer;
+  }
+  p {
+    line-height: 1.4;
+  }
+  article > .row {
+    padding: 5px 10px;
+    min-height: 29px;
+    border-bottom: 1px solid #acaca9;
+  }
+  article > .row:first-child {
+    gap: 18px;
+  }
+  #meta,
+  #clear {
+    margin-left: auto;
+  }
+  #legend {
+    background: #101010;
+    padding: 8px 13px;
+    gap: 8px 24px;
+  }
+  #legend button {
+    background: none;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+  }
+  #legend button:before {
+    content: "";
+    display: inline-block;
+    width: 21px;
+    border-top: 2px solid;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  #plot {
+    display: block;
+    width: 100%;
+    height: clamp(345px, calc(100vh - 358px), 1100px);
+    cursor: crosshair;
+  }
+  .bar {
+    padding: 4px 10px;
+  }
+  .bar button {
+    font: bold 18px Arial;
+    padding: 0 10px;
+  }
+  #historySlider {
+    flex: 1;
+    min-width: 45px;
+    accent-color: #636363;
+  }
+  .metrics {
+    overflow: auto;
+    background: #fff;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+    text-align: right;
+  }
+  td,
+  th {
+    padding: 6px 10px;
+    border-right: 1px solid #ccc;
+    border-bottom: 1px solid #cacac8;
+  }
+  th {
+    font-weight: normal;
+    color: #373737;
+  }
+  td {
+    font:
+      14px Menlo,
+      monospace;
+  }
+  td:first-child,
+  th:first-child {
+    text-align: left;
+    font-family: Arial;
+    font-weight: bold;
+  }
+  tr:nth-child(even) {
+    background: #f6f6f4;
+  }
+  footer {
+    padding: 7px 10px;
+  }
+  @media (max-width: 1150px) {
+    td,
+    th {
+      padding: 5px;
+      font-size: 12px;
+    }
+    #meta {
+      font-size: 12px;
+    }
+  }
+  @media (max-width: 900px) {
+    main {
+      display: flex;
+      flex-direction: column;
+    }
+    #channels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    #save,
+    #status {
+      margin-left: 0;
+    }
+    #meta {
+      margin: 0;
+    }
+    .bar {
+      flex-wrap: wrap;
+    }
+  }
+  header {
+    background: #202020;
+    color: white;
+    border-color: #121212;
+  }
+  header button,
+  .step button {
+    background: #393939;
+    color: #fff;
+    border: 1px solid #606060;
+    box-shadow: none;
+  }
+  header button:hover,
+  .step button:hover {
+    background: #515151;
+  }
+  header button:before,
+  #single:before {
+    color: #eee;
+  }
+  #auto:before {
+    color: #ffd85e;
+  }
+  #run:before {
+    color: #ff987d;
+  }
+  #status[data-state="paused"] + #run:before,
+  #status {
+    color: #87ed7e;
+  }
+  #status[data-state="paused"] {
+    color: #ffd669;
+  }
+  #status {
+    margin-right: 6px;
+  }
+  article > .row:first-child,
+  aside h3:first-child {
+    background: #303030;
+    color: white;
+    border-color: #161616;
+    gap: 10px;
+  }
+  #meta {
+    color: #eee;
+  }
+  .step {
+    display: flex;
+    gap: 2px;
+  }
+  .step button {
+    font-size: 18px;
+    padding: 0 10px;
+  }
+  #channels {
+    background: #202020;
+    padding: 3px;
+  }
+  .ch,
+  .ch:has(:checked) {
+    background: #303030;
+    border: 1px solid #202020;
+    height: 35px;
+  }
+  .ch button {
+    color: white;
+  }
+  .ch:not(:has(:checked)) button {
+    color: #bebebe;
+  }
+  .ch:not(:has(:checked)) button:before {
+    background: #777;
+  }
+  .ch.selected {
+    background: #424242;
+    box-shadow: inset 4px 0 var(--c);
+    border-color: var(--c);
+  }
+  .ch:hover {
+    background: #4d4d4d;
+  }
+  .ch input {
+    accent-color: var(--c);
+  }
+  aside small:first-of-type {
+    display: block;
+    margin: 0 -9px;
+    padding: 5px 9px;
+    background: #252525;
+    color: #ddd;
+  }
+  aside h3:first-child {
+    margin-bottom: 0;
+  }
+  #switch {
+    font-weight: bold;
+    font-size: 13px;
+    margin: -4px 0 10px;
+  }
+  body,
+  aside,
+  .metrics {
+    background: #252525;
+    color: #eee;
+  }
+  aside {
+    border-color: #111;
+  }
+  aside h3,
+  .metrics h3,
+  th,
+  .bar {
+    background: #363636;
+    color: #eee;
+    border-color: #171717;
+  }
+  aside p,
+  footer,
+  #read,
+  #count,
+  aside small {
+    color: #ccc;
+  }
+  summary,
+  a {
+    color: #b9e6a8;
+  }
+  hr,
+  article > .row,
+  td,
+  th {
+    border-color: #494949;
+  }
+  tr:nth-child(even) {
+    background: #2d2d2d;
+  }
+  button:not(.ch button):not(#legend button),
+  select,
+  input[type="number"] {
+    background: #414141;
+    color: white;
+    border-color: #676767;
+    box-shadow: none;
+  }
+  button:not(.ch button):not(#legend button):hover,
+  select:hover {
+    background: #555;
+  }
+  input[type="number"],
+  select {
+    background: #191919;
+    color-scheme: dark;
+  }
+  #historySlider {
+    accent-color: #d1d1d1;
+  }
+  aside input[type="checkbox"] {
+    accent-color: #95da86;
+  }
+  .ch input[type="checkbox"] {
+    accent-color: var(--c);
+  }
+</style>
+<header>
+  <strong>Hantek</strong>1008C<span id="status">Connecting…</span
+  ><button id="run">Pause</button><button id="single">Single capture</button
+  ><button id="auto" title="Set range, scale and trigger automatically">
+    Autoset</button
+  ><button id="save">Export CSV</button><button id="png">Save PNG</button>
+</header>
+<main>
+  <section>
+    <article>
+      <div class="row">
+        <label for="time">Time/div </label>
+        <div class="step">
+          <button id="faster" aria-label="Shorter time per division">−</button
+          ><select aria-label="Time per division" id="time"></select
+          ><button id="slower" aria-label="Longer time per division">+</button>
+        </div>
+        <label
+          >Trigger
+          <select id="trigger">
+            <option value="Free">Free run</option>
+            <option>Rising</option>
+            <option>Falling</option>
+          </select></label
+        ><select aria-label="Trigger channel" id="src"></select
+        ><label
+          >Level <input id="level" type="number" value="0" step="any" />
+          <span id="unit"></span></label
+        ><span id="meta"></span>
+      </div>
+      <div id="legend"></div>
+      <canvas id="plot"></canvas>
+      <div class="row">
+        <div id="read">
+          Click twice on the trace to measure a time interval.
+        </div>
+        <button id="clear">Clear cursors</button>
+      </div>
+      <div id="warn"></div>
+    </article>
+    <div class="bar">
+      Capture history <button aria-label="Previous capture" id="prev">‹</button
+      ><input
+        aria-label="Capture history"
+        id="historySlider"
+        type="range"
+        min="0"
+        max="0"
+        value="0"
+      /><button aria-label="Next capture" id="next">›</button
+      ><small id="count">Capture history</small>
+    </div>
+    <div class="metrics">
+      <h3>Measurements</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Channel</th>
+            <th>Scale</th>
+            <th>Min</th>
+            <th>Max</th>
+            <th>Mean</th>
+            <th>RMS</th>
+            <th>Peak to peak</th>
+            <th>Frequency</th>
+          </tr>
+        </thead>
+        <tbody id="stats"></tbody>
+      </table>
+    </div>
+    <footer>
+      500 samples per channel · Gaps between captures · Timing and frequency are
+      estimates
+    </footer>
+  </section>
+  <aside>
+    <h3>Channels</h3>
+    <small>Check to show · Select to edit</small>
+    <div id="channels"></div>
+    <hr />
+    <h3 id="title"></h3>
+    <label
+      >Probe<select id="probe">
+        <option value="1">Voltage · 1×</option>
+        <option value="10">Voltage · 10×</option>
+        <option value="100">Voltage · 100×</option>
+        <option value="a">CC-65 · 100 mV/A</option>
+        <option value="b">CC-65 · 10 mV/A</option>
+      </select></label
+    >
+    <div id="switch"></div>
+    <label
+      >Scope input range (nominal)<select id="gain">
+        <option value="1">±20 V</option>
+        <option value=".125">±2.5 V</option>
+        <option value=".02">±0.4 V</option>
+      </select></label
+    >
+    <div class="row">
+      <label
+        ><span id="scaleLabel">Scale</span><br /><input
+          type="number"
+          id="div"
+          min=".000001"
+          step="any" /></label
+      ><label
+        >Shift (div)<br /><input type="number" id="pos" step=".25" /></label
+      ><button id="fit">Fit</button>
+    </div>
+    <hr />
+    <div class="row">
+      <button id="zero">Zero</button><button id="reset">Reset zero</button
+      ><label><input type="checkbox" id="inv" />Invert</label>
+    </div>
+    <p id="offset"></p>
+    <details id="info">
+      <summary>How to zero the CC-65 ▾</summary>
+      <p>
+        Match the CC-65 switch manually. Close the jaws with no conductor
+        inside, use the probe’s zero control, then click Zero to remove residual
+        offset. Clamp around one conductor.
+      </p>
+      <small
+        >Settings saved on this Mac ·
+        <a
+          href="https://hantek.com/uploadpic/hantek/files/20231113/CC-65%20Manual.pdf"
+          target="_blank"
+          rel="noop"
+          >CC-65 manual</a
+        ></small
+      >
+    </details>
+  </aside>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id),
+    colors = [
+      "#58f751",
+      "#e393ff",
+      "#ffe648",
+      "#ff6961",
+      "#ff9e3b",
+      "#61ffcc",
+      "#ff90b6",
+      "#efefef",
+    ];
+  let channels =
+    JSON.parse(localStorage.inputs || "null") ||
+    colors.map((_, i) => ({
+      on: i === 0,
+      p: "1",
+      g: 1,
+      d: 1,
+      y: 0,
+      z: 0,
+      inv: false,
+    }));
+  let active = 0,
+    frames = [],
+    frame = null,
+    running = true,
+    once = false,
+    busy = false,
+    version = 0,
+    cursors = [],
+    start = 0,
+    last = 0;
+  const amp = (c) => ["a", "b"].includes(c.p),
+    unit = (c) => (amp(c) ? "A" : "V"),
+    mult = (c) =>
+      (c.inv ? -1 : 1) * (c.p === "a" ? 10 : c.p === "b" ? 100 : +c.p),
+    value = (c, v) => (v - c.z) * mult(c),
+    avg = (a) => a.reduce((s, v) => s + v, 0) / a.length,
+    fmt = (n) => String(+n.toPrecision(4));
+  for (let t of [100, 200, 500, 1000, 2000, 5000, 10000])
+    $("time").add(new Option(t >= 1000 ? t / 1000 + " ms" : t + " µs", t));
+  $("time").value = localStorage.us || 500;
+  colors.forEach((_, i) => $("src").add(new Option("CH " + (i + 1), i)));
+  function panel() {
+    let c = channels[active];
+    $("channels").innerHTML = channels
+      .map(
+        (x, i) =>
+          `<div class="ch ${i === active ? "selected" : ""}" style="--c:${colors[i]}"><input aria-label="Show channel ${i + 1}" type=checkbox ${x.on ? "checked" : ""}><button aria-pressed="${active === i}">CH ${i + 1}<span>${x.on ? fmt(x.d) + " " + unit(x) + "/div" : "Off"}</span></button></div>`,
+      )
+      .join("");
+    document.querySelectorAll(".ch").forEach(
+      (el, i) =>
+        (el.onclick = (e) => {
+          active = i;
+          if (e.target.tagName === "INPUT") channels[i].on = e.target.checked;
+          panel();
+          draw();
+        }),
+    );
+    $("title").textContent =
+      "CH " +
+      (active + 1) +
+      " · " +
+      (amp(c) ? "Current" : "Voltage") +
+      (c.on ? "" : " (hidden)");
+    $("scaleLabel").textContent = unit(c) + " per div";
+    $("switch").hidden = !amp(c);
+    $("switch").textContent =
+      "Clamp switch · " + (c.p === "a" ? "1 mV/10 mA" : "1 mV/100 mA");
+    $("info").hidden = !amp(c);
+    $("auto").textContent = "Autoset CH " + (active + 1);
+    $("title").style.setProperty("--c", colors[active]);
+    $("probe").value = c.p;
+    $("gain").value = String(c.g).replace(/^0\./, ".");
+    $("div").value = c.d;
+    $("pos").value = c.y;
+    $("inv").checked = c.inv;
+    $("offset").textContent =
+      "Zero offset  " + fmt(c.z * 1000) + " mV at input";
+    localStorage.inputs = JSON.stringify(channels);
+  }
+  function invalidate() {
+    version++;
+    frame = null;
+    $("read").textContent = "Waiting for a fresh capture…";
+    frames = [];
+    cursors = [];
+    last = 0;
+    $("count").textContent = "History cleared";
+    $("historySlider").max = 0;
+    if (!running) $("status").textContent = "Paused · press Single or Run";
+  }
+  function stepTime(n) {
+    const t = $("time");
+    const next = t.selectedIndex + n;
+    if (next >= 0 && next < t.length) {
+      t.selectedIndex = next;
+      t.onchange();
+    }
+  }
+  $("faster").onclick = () => stepTime(-1);
+  $("slower").onclick = () => stepTime(1);
+  $("time").onchange = () => {
+    localStorage.us = $("time").value;
+    invalidate();
+    draw();
+  };
+  for (let id of [
+    "probe",
+    "gain",
+    "div",
+    "pos",
+    "inv",
+    "fit",
+    "zero",
+    "reset",
+  ]) {
+    $(id)[["fit", "zero", "reset"].includes(id) ? "onclick" : "onchange"] =
+      () => {
+        let c = channels[active];
+        if (id === "probe") {
+          c.p = $("probe").value;
+          c.g = amp(c) ? 0.125 : 1;
+          c.d = c.p === "a" ? 1 : c.p === "b" ? 10 : +c.p;
+          c.on = true;
+        }
+        if (id === "gain") c.g = +$("gain").value;
+        if (["probe", "gain"].includes(id)) {
+          c.z = 0;
+          invalidate();
+        }
+        if (id === "div" && +$("div").value >= 0.000001) c.d = +$("div").value;
+        if (id === "pos") c.y = +$("pos").value;
+        if (id === "inv") c.inv = $("inv").checked;
+        if (id === "zero" && frame && !frame.clip[active])
+          c.z = avg(frame.v[active]);
+        if (id === "reset") c.z = 0;
+        if (id === "fit" && frame) {
+          let a = frame.v[active].map((v) => value(c, v)),
+            lo = Math.min(...a),
+            hi = Math.max(...a);
+          c.d = +Math.max((hi - lo) / 6, 0.00001).toPrecision(3);
+          c.y = -(hi + lo) / (2 * c.d);
+          c.on = true;
+        }
+        panel();
+        draw();
+      };
+  }
+  for (let id of ["src", "trigger", "level"])
+    $(id).onchange = () => {
+      cursors = [];
+      draw();
+    };
+  function crossing(a, i, l, fall) {
+    return fall ? a[i - 1] > l && a[i] <= l : a[i - 1] < l && a[i] >= l;
+  }
+  function frequency(a, dt, c) {
+    let lo = Math.min(...a),
+      hi = Math.max(...a),
+      mid = (lo + hi) / 2,
+      edges = [],
+      armed = false;
+    if (hi - lo < 8 * c.g * 0.01 * Math.abs(mult(c))) return "—";
+    a.forEach((v, i) => {
+      if (v < mid - (hi - lo) * 0.15) armed = true;
+      if (armed && v >= mid) {
+        edges.push(i);
+        armed = false;
+      }
+    });
+    return edges.length < 3
+      ? "—"
+      : fmt((1e6 * (edges.length - 1)) / ((edges.at(-1) - edges[0]) * dt));
+  }
+  function draw() {
+    const canvas = $("plot"),
+      r = devicePixelRatio,
+      W = canvas.clientWidth,
+      H = canvas.clientHeight,
+      w = W - 144,
+      h = H - 54;
+    canvas.width = W * r;
+    canvas.height = H * r;
+    const g = canvas.getContext("2d");
+    g.scale(r, r);
+    g.fillStyle = "#070707";
+    g.fillRect(0, 0, W, H);
+    g.translate(72, 20);
+    g.font = "13px Arial";
+    const line = (x, y, X, Y, color) => {
+      g.strokeStyle = color;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(X, Y);
+      g.stroke();
+    };
+    let src = +$("src").value,
+      l = +$("level").value,
+      us = +$("time").value,
+      dt = us / 25;
+    $("src").hidden = $("level").parentElement.hidden =
+      $("trigger").value === "Free";
+    $("clear").hidden = !cursors.length;
+    const visible = channels.map((c, i) => i).filter((i) => channels[i].on);
+    const axes = visible
+      .slice()
+      .sort((a, b) => Number(b === active) - Number(a === active))
+      .slice(0, W < 550 ? 1 : 2)
+      .sort((a, b) => a - b);
+    const legend =
+      [...axes, ...visible.filter((i) => !axes.includes(i))]
+        .map((i) => {
+          const c = channels[i];
+          return `<button data-index="${i}" style="color:${colors[i]}">CH ${i + 1} · ${amp(c) ? "CC-65 " + (c.p === "a" ? 100 : 10) + " mV/A" : c.p + "× voltage"} · ${fmt(c.d)} ${unit(c)}/div ${axes.includes(i) ? (axes[0] === i ? "(left)" : "(right)") : ""}</button>`;
+        })
+        .join("") || "Select a channel checkbox to show a trace.";
+    if (
+      $("legend").innerHTML !== legend &&
+      $("legend").dataset.last !== legend
+    ) {
+      $("legend").innerHTML = legend;
+      $("legend").dataset.last = legend;
+    }
+    $("unit").textContent = unit(channels[src]);
+    $("stats").innerHTML = "";
+    $("warn").textContent = "";
+    $("meta").textContent = "";
+    $("zero").disabled = !frame || frame.clip[active];
+    $("save").disabled = $("png").disabled = $("fit").disabled = !frame;
+    g.setLineDash([2, 3]);
+    for (let j = 0; j <= 8; j++)
+      line(0, (j * h) / 8, w, (j * h) / 8, j === 4 ? "#727272" : "#494949");
+    for (let j = 0; j <= 10; j++) {
+      line((j * w) / 10, 0, (j * w) / 10, h, j === 5 ? "#727272" : "#494949");
+      g.fillStyle = "#d2d2d2";
+      g.textAlign = "center";
+      if (w < 600 && j % 2) continue;
+      g.fillText(fmt(((j - 5) * us) / 1000) + " ms", (j * w) / 10, h + 18);
+    }
+    g.setLineDash([]);
+    if (!frame) return;
+    let data = channels.map((c, i) => frame.v[i].map((v) => value(c, v))),
+      warnings = [];
+    start = 125;
+    if ($("trigger").value !== "Free") {
+      let i = data[src].findIndex(
+        (v, i) =>
+          i >= 125 &&
+          i <= 374 &&
+          crossing(data[src], i, l, $("trigger").value === "Falling"),
+      );
+      if (i < 0) warnings.push("No edge · free display");
+      else start = i - 125;
+      let c = channels[src],
+        y = h * (0.5 - (c.y + l / c.d) / 8);
+      if (y >= 0 && y <= h) {
+        g.setLineDash([5, 5]);
+        line(0, y, w, y, colors[src]);
+        g.setLineDash([]);
+      }
+    }
+    $("meta").textContent =
+      "≈ " +
+      fmt(1000 / dt) +
+      " kSa/s · " +
+      new Date(frame.timestamp * 1000).toLocaleTimeString();
+    channels.forEach((c, i) => {
+      if (!c.on) return;
+      let a = data[i].slice(start, start + 251),
+        lo = Math.min(...a),
+        hi = Math.max(...a),
+        name = "CH" + (i + 1),
+        color = colors[i];
+      if (frame.clip[i]) warnings.push(name + " ADC clipping");
+      if (amp(c) && Math.max(...a.map(Math.abs)) > (c.p === "a" ? 20 : 65))
+        warnings.push(name + " check probe range");
+      if (Math.max(Math.abs(lo / c.d + c.y), Math.abs(hi / c.d + c.y)) > 4)
+        warnings.push(name + " outside view · use Fit");
+      const hz = frequency(data[i], dt, c);
+      $("stats").innerHTML +=
+        `<tr><td style="--c:${color}">CH ${i + 1} · ${amp(c) ? "Current" : "Voltage"}</td><td>${fmt(c.d)} ${unit(c)}/div</td>${[lo, hi, avg(a), Math.sqrt(avg(a.map((v) => v * v))), hi - lo].map((n) => "<td>" + fmt(n) + " " + unit(c) + "</td>").join("")}<td>${hz === "—" ? hz : hz + " Hz"}</td></tr>`;
+      if (axes.includes(i)) {
+        const left = axes[0] === i;
+        g.fillStyle = color;
+        g.textAlign = left ? "right" : "left";
+        const zeroY = ((4 - c.y) * h) / 8;
+        const zeroVisible = zeroY >= 0 && zeroY <= h;
+        if (zeroVisible) {
+          const edge = left ? 0 : w;
+          g.fillText(
+            "CH" + (i + 1) + "  0 " + unit(c),
+            left ? -9 : w + 9,
+            zeroY + 4,
+            62,
+          );
+          g.beginPath();
+          g.moveTo(edge, zeroY - 5);
+          g.lineTo(edge + (left ? 9 : -9), zeroY);
+          g.lineTo(edge, zeroY + 5);
+          g.fill();
+        }
+        for (let j = 0; j <= 8; j++)
+          if (!zeroVisible || Math.abs((j * h) / 8 - zeroY) > 16)
+            g.fillText(
+              fmt((4 - j - c.y) * c.d) + " " + unit(c),
+              left ? -9 : w + 9,
+              (j * h) / 8 + 4,
+              61,
+            );
+      }
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, w, h);
+      g.clip();
+      g.beginPath();
+      g.strokeStyle = color;
+      g.lineWidth = 1.65;
+      a.forEach((v, k) =>
+        g.lineTo((k * w) / 250, h * (0.5 - (v / c.d + c.y) / 8)),
+      );
+      g.stroke();
+      g.restore();
+    });
+    g.textAlign = "left";
+    cursors.forEach((k, index) => {
+      const x = (k * w) / 250;
+      line(x, 0, x, h, "#fff");
+      g.fillStyle = "white";
+      g.textAlign = "center";
+      g.fillText("AB"[index], x, -5);
+    });
+    let a = data[active],
+      msg =
+        "Click twice for Δt and Δ" +
+        unit(channels[active]) +
+        " on CH" +
+        (active + 1);
+    if (cursors.length)
+      msg = cursors
+        .map(
+          (k, i) => "AB"[i] + " " + fmt(a[start + k]) + unit(channels[active]),
+        )
+        .join("   ");
+    if (cursors.length === 2) {
+      let [x, y] = cursors;
+      msg +=
+        "   Δt ≈ " +
+        fmt((y - x) * dt) +
+        " µs   Δ = " +
+        fmt(a[start + y] - a[start + x]) +
+        unit(channels[active]);
+    }
+    $("read").textContent = msg;
+    $("warn").textContent = warnings.join(" · ");
+  }
+  $("legend").onclick = (e) => {
+    if (e.target.dataset.index !== undefined) {
+      active = +e.target.dataset.index;
+      panel();
+      draw();
+    }
+  };
+  new MutationObserver(() => {
+    const t = $("status").textContent;
+    $("status").dataset.state = /failed|Offline/.test(t)
+      ? "error"
+      : /paused/i.test(t)
+        ? "paused"
+        : "live";
+  }).observe($("status"), { childList: true });
+  $("plot").onclick = (e) => {
+    if (!frame) return;
+    if (cursors.length === 2) cursors = [];
+    cursors.push(
+      Math.max(
+        0,
+        Math.min(
+          250,
+          Math.round(((e.offsetX - 72) * 250) / ($("plot").clientWidth - 144)),
+        ),
+      ),
+    );
+    draw();
+  };
+  $("clear").onclick = () => {
+    cursors = [];
+    draw();
+  };
+  function mode(run, one = false) {
+    running = run;
+    once = one;
+    version++;
+    $("run").textContent = run ? "Pause" : "Run";
+    $("status").textContent = run || one ? "Acquiring…" : "Paused";
+    tick();
+  }
+  $("run").onclick = () => mode(!running);
+  $("single").onclick = () => mode(false, true);
+  function show(i) {
+    if (!frames.length) return;
+    let s = $("historySlider");
+    s.max = frames.length - 1;
+    s.value = i;
+    frame = frames[+s.value];
+    $("count").textContent = "Burst " + (+s.value + 1) + " / " + frames.length;
+    draw();
+  }
+  function seek(i) {
+    mode(false);
+    show(i);
+  }
+  $("historySlider").oninput = (e) => seek(+e.target.value);
+  $("prev").onclick = () => seek(+$("historySlider").value - 1);
+  $("next").onclick = () => seek(+$("historySlider").value + 1);
+  async function capture(us, gains) {
+    const response = await fetch("/capture", {
+      method: "POST",
+      body: JSON.stringify({ us, gains }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw Error("USB service unavailable");
+    const f = await response.json();
+    if (f.error) throw Error(f.error);
+    return f;
+  }
+
+  function analyze(f, i, c) {
+    const a = f.v[i].map((v) => value(c, v));
+    const lo = Math.min(...a),
+      hi = Math.max(...a),
+      mid = (lo + hi) / 2;
+    const step = f.gains[i] * 0.01 * Math.abs(mult(c));
+    const edges = [];
+    let armed = false;
+    for (let k = 0; k < a.length; k++) {
+      if (a[k] < mid - (hi - lo) * 0.2) armed = true;
+      if (armed && a[k] >= mid) {
+        edges.push(k);
+        armed = false;
+      }
+    }
+    let period = 0;
+    if (!f.clip[i] && hi - lo >= 12 * step && edges.length >= 3) {
+      const spacing = edges.slice(1).map((e, j) => e - edges[j]);
+      const mean = avg(spacing);
+      if (mean >= 6 && spacing.every((n) => Math.abs(n - mean) <= mean * 0.2))
+        period = (mean * f.us) / 25;
+    }
+    // Keep zero visible for steady readings and avoid magnifying ADC noise.
+    const dc = hi - lo < 12 * step;
+    const bottom = dc ? Math.min(0, lo) : lo,
+      top = dc ? Math.max(0, hi) : hi;
+    const target = Math.max((top - bottom) / 6, step * 4);
+    const decade = 10 ** Math.floor(Math.log10(target));
+    const div = [1, 2, 5, 10].find((n) => n * decade >= target) * decade;
+    return {
+      period,
+      mid,
+      div: +div.toPrecision(5),
+      position: -(top + bottom) / (2 * div),
+    };
+  }
+
+  let setting = false;
+  $("auto").onclick = async () => {
+    if (setting) return;
+    setting = true;
+    version++;
+    once = false;
+    const i = active,
+      c = channels[i],
+      gains = channels.map((x) => x.g);
+    const times = Array.from($("time").options, (o) => +o.value);
+    let us = +$("time").value;
+    document.querySelector("main").inert = true;
+    for (const b of document.querySelectorAll("header button"))
+      b.disabled = true;
+    $("status").textContent = "Autoset · CH" + (i + 1) + " · measuring…";
+    try {
+      let f = await capture(us, gains);
+      const peak = Math.max(...f.v[i].map(Math.abs));
+      let gain = f.clip[i] ? 1 : peak < 0.31 ? 0.02 : peak < 1.95 ? 0.125 : 1;
+      if (gain !== gains[i]) {
+        gains[i] = gain;
+        f = await capture(us, gains);
+      }
+      let result = analyze(f, i, c);
+      if (result.period) {
+        const ideal = result.period * 0.3;
+        const best = times.reduce((a, b) =>
+          Math.abs(Math.log(a / ideal)) < Math.abs(Math.log(b / ideal)) ? a : b,
+        );
+        if (best !== us) {
+          const candidate = await capture(best, gains);
+          const check = analyze(candidate, i, c);
+          if (
+            check.period &&
+            Math.abs(check.period / result.period - 1) < 0.25
+          ) {
+            us = best;
+            f = candidate;
+            result = check;
+          }
+        }
+      }
+      if (f.clip[i] && gain !== 1) {
+        gains[i] = gain = 1;
+        f = await capture(us, gains);
+        result = analyze(f, i, c);
+      }
+      if (gain !== c.g || us !== +$("time").value) invalidate();
+      Object.assign(c, {
+        on: true,
+        g: gain,
+        d: result.div,
+        y: +result.position.toFixed(4),
+      });
+      $("time").value = localStorage.us = us;
+      $("src").value = i;
+      $("level").value = fmt(result.mid);
+      $("trigger").value = result.period ? "Rising" : "Free";
+      cursors = [];
+      panel();
+      frames.push(f);
+      if (frames.length > 100) frames.shift();
+      show(frames.length - 1);
+      last = f.timestamp;
+      $("status").textContent = running
+        ? "● Live"
+        : "Paused · Autoset complete";
+    } catch (e) {
+      $("status").textContent = "Autoset failed · " + e.message;
+    } finally {
+      setting = false;
+      document.querySelector("main").inert = false;
+      for (const b of document.querySelectorAll("header button"))
+        b.disabled = false;
+      draw();
+    }
+  };
+  async function tick() {
+    if (setting || busy || (!running && !once)) return;
+    busy = true;
+    let token = version;
+    try {
+      const f = await capture(
+        +$("time").value,
+        channels.map((c) => c.g),
+      );
+      if (token !== version) return;
+      frames.push(f);
+      if (frames.length > 100) frames.shift();
+      show(frames.length - 1);
+      once = false;
+      $("status").textContent = running
+        ? "● Live · " +
+          (last ? fmt(f.timestamp - last) + " s since prior burst" : "USB")
+        : "Single · paused";
+      last = f.timestamp;
+    } catch (e) {
+      if (token === version) {
+        $("status").textContent =
+          "Offline · " + e.message + (running ? " · retrying" : "");
+        once = false;
+        await new Promise((r) => setTimeout(r, 1800));
+      }
+    } finally {
+      busy = false;
+    }
+  }
+  function download(url, ext) {
+    let a = document.createElement("a");
+    a.href = url;
+    a.download = "Hantek-" + Math.round(frame.timestamp * 1000) + "." + ext;
+    a.click();
+  }
+  $("png").onclick = () => {
+    const plot = $("plot"),
+      out = document.createElement("canvas"),
+      r = devicePixelRatio;
+    const labels = [...$("legend").querySelectorAll("button")];
+    const top = 36 + labels.length * 20;
+    out.width = plot.width;
+    out.height = plot.height + top * r;
+    const context = out.getContext("2d");
+    context.fillStyle = "#070707";
+    context.fillRect(0, 0, out.width, out.height);
+    context.drawImage(plot, 0, top * r);
+    context.scale(r, r);
+    context.font = "14px Arial";
+    context.fillStyle = "white";
+    context.fillText(
+      "Hantek 1008C · " +
+        frame.us +
+        " µs/div · " +
+        new Date(frame.timestamp * 1000).toLocaleString(),
+      12,
+      21,
+    );
+    labels.forEach((b, i) => {
+      context.fillStyle = b.style.color;
+      context.fillText(b.textContent, 12, 43 + i * 20);
+    });
+    download(out.toDataURL(), "png");
+  };
+  $("save").onclick = () => {
+    let rows = [
+      [
+        "burst_end_unix_s",
+        "sample",
+        "estimated_us_from_center",
+        ...channels.flatMap((c, i) => [
+          "CH" + (i + 1) + "_input_V",
+          "CH" +
+            (i + 1) +
+            "_" +
+            (amp(c)
+              ? "CC65_" + (c.p === "a" ? 100 : 10) + "mVperA"
+              : c.p + "x") +
+            "_" +
+            unit(c),
+          "CH" + (i + 1) + "_burst_clipped",
+        ]),
+      ],
+    ];
+    frame.v[0].forEach((_, k) =>
+      rows.push([
+        frame.timestamp,
+        k,
+        ((k - start - 125) * frame.us) / 25,
+        ...channels.flatMap((c, i) => [
+          frame.v[i][k],
+          +value(c, frame.v[i][k]).toPrecision(9),
+          +frame.clip[i],
+        ]),
+      ]),
+    );
+    let url = URL.createObjectURL(
+      new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" }),
+    );
+    download(url, "csv");
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  window.onresize = draw;
+  panel();
+  draw();
+  tick();
+  setInterval(tick, 80);
+</script>
